@@ -1,0 +1,6 @@
+# Build output
+build/
+.vs/
+
+# Puzzle inputs are personal; Advent of Code asks for them not to be shared.
+years/*/input/

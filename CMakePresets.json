@@ -1,0 +1,34 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 25, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "msvc",
+            "displayName": "MSVC (Ninja)",
+            "description": "Ninja Multi-Config with the MSVC compiler. VS Code's CMake Tools sets up the compiler environment itself; from a terminal, use a Developer PowerShell.",
+            "generator": "Ninja Multi-Config",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "architecture": { "value": "x64", "strategy": "external" },
+            "cacheVariables": {
+                "CMAKE_CXX_COMPILER": "cl",
+                "CMAKE_DEFAULT_BUILD_TYPE": "Release"
+            },
+            "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+        },
+        {
+            "name": "vs",
+            "displayName": "Visual Studio 2026 solution",
+            "description": "Generates build/vs/AdventOfCode.sln. Builds from any terminal, no developer prompt needed.",
+            "generator": "Visual Studio 18 2026",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "architecture": { "value": "x64", "strategy": "set" },
+            "condition": { "type": "equals", "lhs": "${hostSystemName}", "rhs": "Windows" }
+        }
+    ],
+    "buildPresets": [
+        { "name": "msvc-release", "displayName": "Release", "configurePreset": "msvc", "configuration": "Release" },
+        { "name": "msvc-debug", "displayName": "Debug", "configurePreset": "msvc", "configuration": "Debug" },
+        { "name": "vs-release", "displayName": "Release", "configurePreset": "vs", "configuration": "Release" },
+        { "name": "vs-debug", "displayName": "Debug", "configurePreset": "vs", "configuration": "Debug" }
+    ]
+}

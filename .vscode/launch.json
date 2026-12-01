@@ -1,0 +1,56 @@
+{
+    // Each config builds the active CMake target first (cmake.buildBeforeRun).
+    // Pick Debug or Release with the build preset in the CMake status bar.
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "AoC: latest year",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${command:cmake.launchTargetPath}",
+            "args": [],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "AoC: one day",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${command:cmake.launchTargetPath}",
+            "args": [ "${input:year}", "${input:day}" ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "AoC: one day (sample input)",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${command:cmake.launchTargetPath}",
+            "args": [ "${input:year}", "${input:day}", "--sample" ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "AoC: one year",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${command:cmake.launchTargetPath}",
+            "args": [ "${input:year}" ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        },
+        {
+            "name": "AoC: every year",
+            "type": "cppvsdbg",
+            "request": "launch",
+            "program": "${command:cmake.launchTargetPath}",
+            "args": [ "--all" ],
+            "cwd": "${workspaceFolder}",
+            "console": "integratedTerminal"
+        }
+    ],
+    "inputs": [
+        { "id": "year", "type": "promptString", "description": "Year", "default": "2026" },
+        { "id": "day", "type": "promptString", "description": "Day", "default": "1" }
+    ]
+}

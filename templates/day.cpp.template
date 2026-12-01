@@ -1,0 +1,41 @@
+//\==============================================================================
+// Advent of code {{YEAR}} Day {{DAY}}
+// Question: https://adventofcode.com/{{YEAR}}/day/{{DAY}}
+// Gist:  {{TITLE}} -
+//\==============================================================================
+
+#include "aoc/day.h"
+#include "aoc/util.h"
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace
+{
+	using Input = std::vector<std::string>;
+
+	Input parse( std::string_view text )
+	{
+		Input input;
+		for ( const std::string_view line : aoc::lines( text ) )
+		{
+			input.emplace_back( line );
+		}
+		return input;
+	}
+
+	aoc::Unsolved part_1( const Input& input )
+	{
+		( void )input;
+		return aoc::unsolved;
+	}
+
+	aoc::Unsolved part_2( const Input& input )
+	{
+		( void )input;
+		return aoc::unsolved;
+	}
+}
+
+AOC_DAY( {{YEAR}}, {{DAY}}, "{{TITLE_STRING}}", parse, part_1, part_2 )

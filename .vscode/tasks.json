@@ -1,0 +1,24 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "AoC: new day",
+            "detail": "Create days/day_XX.cpp plus empty input and sample files",
+            "type": "shell",
+            "command": "powershell",
+            "args": [
+                "-NoProfile", "-ExecutionPolicy", "Bypass",
+                "-File", "${workspaceFolder}/scripts/new_day.ps1",
+                "-Year", "${input:year}",
+                "-Day", "${input:day}",
+                "${input:title}"
+            ],
+            "problemMatcher": []
+        }
+    ],
+    "inputs": [
+        { "id": "year", "type": "promptString", "description": "Year", "default": "2026" },
+        { "id": "day", "type": "promptString", "description": "Day" },
+        { "id": "title", "type": "promptString", "description": "Puzzle title (optional)", "default": "" }
+    ]
+}
