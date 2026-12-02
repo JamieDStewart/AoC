@@ -72,4 +72,25 @@ namespace aoc
 		}
 		return value;
 	}
+
+	inline uint64_t power_of_10( uint64_t exponent )
+	{
+		uint64_t result = 1;
+		for ( uint64_t i = 0; i < exponent; ++i )
+		{
+			result *= 10;
+		}
+		return result;
+	}
+
+	inline uint32_t digit_count( uint64_t value )
+	{
+		uint32_t digits = 1;
+		while( value >= 10 )
+		{
+			value /= 10;
+			digits++;
+		}
+		return digits;
+	}
 }
