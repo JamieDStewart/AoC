@@ -138,11 +138,11 @@ namespace
 				{
 					if( !visited_nodes[node] )
 					{
-						for( const auto id : tracked_lights)
+						for( const auto tl : tracked_lights)
 						{
-							if( node == id )
+							if( node == tl )
 							{
-								tracked_locations[id] = std::make_pair(x,y+1);
+								tracked_locations[tl] = std::make_pair(x,y+1);
 							}
 						}
 						visited_nodes[node] = true;
@@ -182,9 +182,10 @@ namespace
 		std::vector<uint16_t> tracked_lights = { 1, 2, 3, 2026 };
 		std::map<uint16_t, Coord> tracked_light_coordinates = get_coordinates_of_tracked_lights_in_grid( tracked_lights, input, first_row, visited_nodes);
 		// lights are said to be square in the question so width equals height
-		int w =  static_cast<int>(first_row.size());		
+		int w =  static_cast<int>(first_row.size());
 		// the intended positions of the light we are interested in tracking
-		std::vector<Coord> orientation_coordinates = { {47, 30}, {29, 59}, {56,35} };		
+		std::vector<Coord> orientation_coordinates = { {47, 30}, {29, 59}, {56,35} };
+		std::string light_location = "Where?";
 		// If we can't locate the right orientation in four rotations we need to transpose the points as the light grid is upside down
 		for( int trans = 0; trans < 2; ++trans)
 		{
@@ -201,7 +202,8 @@ namespace
 				if( t2 == orientation_coordinates[1] && t3 == orientation_coordinates[2] )
 				{
 					const Coord pos_2026 = { tracked_light_coordinates[tracked_lights[3]].first + dx, tracked_light_coordinates[tracked_lights[3]].second + dy };
-					return std::to_string( pos_2026.first ) + "," + std::to_string( pos_2026.second );
+					light_location = std::to_string( pos_2026.first ) + "," + std::to_string( pos_2026.second );
+					break;
 				}
 				//Not this rotation, rotate 
 				for( int i = 0; i < tracked_light_coordinates.size(); ++i )
@@ -214,7 +216,7 @@ namespace
 				tracked_light_coordinates[tracked_lights[i]] = transpose_coord( tracked_light_coordinates[tracked_lights[i]] );
 			}
 		}
-		return "";
+		return light_location;
 	}
 }
 
