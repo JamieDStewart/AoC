@@ -9,7 +9,6 @@
 
 #include <algorithm>
 #include <cstdint>
-#include <functional>
 #include <map>
 #include <ranges>
 #include <utility>
@@ -17,10 +16,8 @@
 
 namespace
 {
-    struct Inventory
-    {
-        std::vector<uint32_t> items;
-    };    
+    using Inventory = std::vector<uint32_t>;
+        
 
 	Inventory parse( std::string_view text )
 	{
@@ -28,12 +25,12 @@ namespace
 		for ( const std::string_view line : aoc::lines( text ) )
 		{
             uint32_t val = aoc::to_number<uint32_t>( line );
-			input_data.items.emplace_back( val );
+			input_data.emplace_back( val );
 		}
 		return input_data;
 	}	
 
-    std::vector<std::pair<uint32_t, uint32_t>> counted_inventory( const std::vector<uint32_t>& items )
+    std::vector<std::pair<uint32_t, uint32_t>> counted_inventory( const Inventory& items )
     {
         //convert the input to a hash map of counts of each item
         std::map<uint32_t, uint32_t> item_counts;
@@ -62,7 +59,7 @@ namespace
 
 	uint64_t part_1( const Inventory& input )
 	{
-        auto counted_items = counted_inventory( input.items );
+        auto counted_items = counted_inventory( input );
         // sort in descending order to get the most common items
         std::ranges::sort( counted_items, std::greater<>() ); 
         // return the product of the three most common items
@@ -71,7 +68,7 @@ namespace
 
 	uint64_t part_2( const Inventory& input )
 	{		
-		auto counted_items = counted_inventory( input.items );
+		auto counted_items = counted_inventory( input );
         // sort in ascending order to get the least common items
         std::ranges::sort( counted_items ); 
         // return the product of the three least common items
