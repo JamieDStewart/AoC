@@ -7,11 +7,14 @@
 #include "aoc/day.h"
 #include "aoc/util.h"
 
+#include <array>
 #include <algorithm>
+#include <bit>
 #include <cstdint>
 #include <map>
 #include <queue>
-#include <set>
+#include <unordered_set>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -101,7 +104,7 @@ namespace
 		int32_t height = static_cast<int32_t>( maze.size() );
 		int32_t width = static_cast<int32_t>( maze[0].size() );
 		
-		for( auto dir : directions )
+		for( auto& dir : directions )
 		{
 			V2 np = p + dir;
 			//Check this is still in bounds
@@ -137,7 +140,7 @@ namespace
 			int32_t cost = distance_map[current];
 			//Get it's cardinal neighbours
 			const auto neighbours = get_neighbours( maze, current );
-			for( const auto neighbour : neighbours )
+			for( const auto& neighbour : neighbours )
 			{
 				//If it 's already in the map then skip it.
 				if( distance_map.count(neighbour)) { continue; }
@@ -168,9 +171,50 @@ namespace
 		return instruction_product;
 	}
 
+	//Each robot is in it's own room with one path from the start to the shelter
+	//build rooms with directions to move from that location built it to save on conditional checks when iterating the maze
+	struct Room
+	{
+		std::vector<std::array<uint64_t, 4>> next; // The ID of the cell in the direction of N,E,S,W
+		std::vector<int32_t> distance;   //This is the distance map converted to a flat vector
+		int32_t shift = 0;	//For this room where are the current robots bit location in the packed state 
+		uint64_t mask = 0;
+		// extract the current cell location out of the state that was passed in for the robot in this room
+		uint64_t cell( uint64_t state) const { return (state >> shift) & mask;}
+	};
+
+	Room create_room( const Maze& maze, const V2 start_pos, const Distance_Map& distance_map )
+	{
+		Room room;
+		// a map of cells for this room from the start pos at location 0
+		std::map<V2, uint64_t> ids{ { start_pos, 0 } };
+		// cells vector will grow as more locations are added to it
+		std::vector<V2> cells { start_pos };
+		// flood fill to id all cells in the room if i gets to cells.size there are no more cells to add.
+		for( uint64_t i = 0; i < cells.size(); ++i )
+		{
+			const V2 p = cells[i];
+			room.distance.push_back( distance_map.at(p) );
+			//add in the neighbours to this cell if we hit a wall in a given direction the neighbour is ourselves.
+			auto& next = room.next.emplace_back();
+			for( size_t d = 0; d < directions.size(); ++d )
+			{
+				const V2 np = p + directions[d];
+				//If this is a wall set the next cell in that direction to the current cell Id 'i'
+				if( maze[np.y][np.x] == Icons::Wall) { next[d] = i; continue; }
+				//Otherwise see if we have seen this cell already if we have then it will already 
+				const auto [it, is_new] = ids.try_emplace( np, cells.size() );
+				// If this was a new cell then push it into the cell vector we're iterating over
+				if( is_new ) { cells.push_back(np); }
+				next[d] = it->second;
+			}
+		}
+		return room;
+	}
+
 	struct astar_node
 	{
-		std::vector<V2> positions;
+		uint64_t state;
 		int32_t g = 0;
 		int32_t h = 0;
 		int32_t f() const { return g + h; }
@@ -192,48 +236,53 @@ namespace
 
 	uint64_t find_shortest_distance( const Maze& maze, const std::vector<V2> starting_locations, const Distance_Map& distance_map )
 	{
-		auto largest_heuristic = [&]( const std::vector<V2>& positions){
+		// For this maze create the rooms for each robot
+		std::vector<Room> rooms;
+		int32_t total_bits = 0;
+		for( const V2 start : starting_locations )
+		{
+			Room& room = rooms.emplace_back( create_room( maze, start, distance_map ) );
+			//Using a 64bit id for the current state all rooms/robots fit within a 64 bit int id
+			const int32_t bits = static_cast<int32_t>( std::bit_width( room.next.size() - 1 ) );
+			room.shift = total_bits;
+			room.mask = ( 1ULL << bits ) - 1;
+			total_bits += bits;
+		}		
+		// lambda function to work out the largest heuristic cost from the current state of the robots
+		auto largest_heuristic = [&]( uint64_t state )
+		{
 			int32_t h = 0;
-			for( const auto& p : positions){
-				h = std::max( h, distance_map.at(p) );
-			}
+			for( const Room& room : rooms ) { h = std::max( h, room.distance[room.cell( state )] ); }
 			return h;
 		};
 
 		//This is going to be an a-star search using the starting locations and basing the h off the start pos with the largest cost
 		std::priority_queue<astar_node> open_queue;
-		open_queue.push(astar_node{starting_locations, 0, largest_heuristic(starting_locations)});
-		std::set<std::vector<V2>> visited;
-		//This is a bit ugly in that a node has multiple positions so the key can be different by only one robot moving position
-		// The cost is to always operate on the node with the minimum cost to target so a sorted priority queue
+		open_queue.push(astar_node{0, 0, largest_heuristic(0)});
+		
+		std::unordered_set<uint64_t> visited;		
+		
 		while( !open_queue.empty() )
 		{
 			auto current = open_queue.top();
 			open_queue.pop();
 
-			//Have we already visited this node?
-			if( visited.count( current.positions )) { continue; }
-			//If not then it's been visited now
-			visited.insert(current.positions);
-
+			//Have we already visited this node? If second is false then it was already in the set
+			if( !visited.insert( current.state ).second ) { continue; }
+			
 			// If we have no heuristic then we are at the target how much did it cost?
 			if( current.h == 0 ){ return current.g; }
 			//go through each possible move direction and add in the neighbours in that direction
-			for( const auto& dir : directions)
+			for( std::size_t d = 0; d < directions.size(); ++d )
 			{
 				// copy the current positions then modify them by the direction of movement
-				auto new_positions = current.positions;
-				for( auto& pos : new_positions)
+				uint64_t new_state = 0;
+				for( const auto& room : rooms)
 				{
-					auto np = pos + dir;
-					//if this is a valid move then alter the pos if not just leave it - the robot has probably hit a wall
-					if( maze[np.y][np.x] == Icons::Wall) { continue; }
-					pos = np;
+					new_state |= room.next[room.cell(current.state)][d] << room.shift;
 				}
-				//all valid moves have been made in this direction
-				int32_t g = current.g + +1;
-				int32_t h = largest_heuristic(new_positions);
-				open_queue.push(astar_node{new_positions, g, h});				
+				if( visited.contains(new_state) ){ continue; }
+				open_queue.push({ new_state, current.g + 1, largest_heuristic(new_state) });				
 			}
 		}
 		return 0LL;
@@ -244,8 +293,6 @@ namespace
 		uint64_t instruction_product = 1;
 		for( const auto maze : input )
 		{
-			// This is going to be a flood fill dijkstra's algorithm to find the minimum number of steps from start '@' to end 'S'
-			//Get the location of the starting positions
 			const auto starting_positions = get_tile_positions(maze, Icons::Start);
 			const auto shelter_locations = get_tile_positions(maze, Icons::Goal);
 			Distance_Map distance_map = create_distance_map( maze, shelter_locations);
