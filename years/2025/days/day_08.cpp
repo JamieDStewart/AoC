@@ -60,6 +60,7 @@ namespace
 	std::vector<Vec3Pair> get_paired_distances( const Input& input)
 	{
 		std::vector<Vec3Pair> paired_distances;
+		paired_distances.reserve( input.size() * ( input.size() - 1 ) / 2 );
 		for( std::size_t i = 0; i < input.size(); ++i )
 		{
 			const auto& a = input[i];
@@ -72,6 +73,16 @@ namespace
 		}
 		return paired_distances;		
 	}
+
+	//find lambda
+	std::size_t find_parent_root( std::vector<std::size_t>& parent, std::size_t i)
+	{
+		while( parent[i] != i )
+		{
+			i = parent[i] = parent[parent[i]];
+		}
+		return i;
+	};
 
 	uint64_t part_1( const Input& input )
 	{
@@ -86,28 +97,21 @@ namespace
 		//create a disjointed-set
 		std::vector<std::size_t> parent(input.size());
 		//fil parent range from 0->input.size();
-		std::iota(parent.begin(), parent.end(), 0);
-
-		//find lambda
-		auto find = [&](std::size_t x)
-		{
-			while( parent[x] != x )
-			{
-				x = parent[x] = parent[parent[x]];
-			}
-			return x;
-		};
+		std::iota(parent.begin(), parent.end(), 0);		
 
 		//add pairs for the number of connections
 		for(std::size_t k = 0; k < SORT_COUNT; ++k)
 		{
-			parent[find(paired_distances[k].i)] = find(paired_distances[k].j);
+			std::size_t i_root = find_parent_root(parent, paired_distances[k].i);
+			std::size_t j_root = find_parent_root(parent, paired_distances[k].j);
+			parent[i_root] = j_root;
 		}
 
 		std::vector<std::size_t> count(input.size());
 		for( std::size_t b = 0; b < input.size(); ++b)
 		{
-			++count[find(b)];
+			std::size_t parent_root = find_parent_root(parent, b);
+			++count[parent_root];
 		}
 
 		std::sort( count.begin(), count.end(), std::greater<>());
@@ -117,10 +121,44 @@ namespace
 		return 1LL * count[0] * count[1] * count[2];
 	}
 
-	aoc::Unsolved part_2( const Input& input )
+	uint64_t part_2( const Input& input )
 	{
-		( void )input;
-		return aoc::unsolved;
+		//make the shortest connections between two points
+		auto paired_distances = get_paired_distances(input);
+		//sort the paired_distances to shortest first
+		std::sort( paired_distances.begin(), paired_distances.end(), [](const Vec3Pair &left, const Vec3Pair &right)
+        {
+            return left.distance < right.distance;
+        });
+
+		//create a disjointed-set
+		std::vector<std::size_t> parent(input.size());
+		//fil parent range from 0->input.size();
+		std::iota(parent.begin(), parent.end(), 0);		
+
+		uint64_t result{};
+		
+		//The number of circuits starts at the size of the input and as they connect it reduces by 1
+		std::size_t circuits = input.size();
+		for ( const auto& pair : paired_distances )
+		{
+			const auto root_i = find_parent_root( parent, pair.i );
+			const auto root_j = find_parent_root( parent, pair.j );
+			if ( root_i != root_j )
+			{
+				parent[root_i] = root_j;
+				// reduce the number of circuits as a connection has been made
+				--circuits;
+				// If there's only 1 circuit left then we have the last two positions that joined to form one
+				// large circuit.
+				if ( circuits == 1 )
+				{
+					result = input[pair.i].x * input[pair.j].x;
+					break;
+				}
+			}
+		}
+		return result;
 	}
 }
 
