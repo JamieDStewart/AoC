@@ -5,6 +5,7 @@
 //\==============================================================================
 
 #include "aoc/day.h"
+#include "aoc/math.h"
 #include "aoc/util.h"
 
 #include <array>
@@ -20,6 +21,7 @@
 
 namespace
 {
+	using V2 = math::V2<int32_t>;
 
 	enum Icons
 	{
@@ -59,26 +61,6 @@ namespace
 		return input;
 	}
 
-	// Basic 2D coordinate vector with basic operations for +, ==, 
-	struct V2
-	{
-		int32_t x;
-		int32_t y;
-
-		auto operator<=>(const V2&) const = default;
-
-		V2& operator +=( const V2& r )
-		{
-			x += r.x; y += r.y;
-			return *this;
-		}
-
-		V2 operator +( const V2& r ) const
-		{
-			return { x + r.x, y + r.y };
-		}
-	};
-
 	std::vector<V2> get_tile_positions( const Maze& maze, const Icons type )
 	{
 		std::vector<V2> starting_positions;
@@ -95,11 +77,11 @@ namespace
 		return starting_positions;
 	}
 
-	std::vector<V2> directions( {{0, -1}, {1, 0}, {0, 1}, {-1,0}} );
+	std::vector<math::V2<int32_t>> directions( {{0, -1}, {1, 0}, {0, 1}, {-1,0}} );
 
-	std::vector<V2> get_neighbours( const Maze& maze, V2 p )
+	std::vector<math::V2<int32_t>> get_neighbours( const Maze& maze, V2 p )
 	{
-		std::vector<V2> valid_neighbours;
+		std::vector<math::V2<int32_t>> valid_neighbours;
 
 		int32_t height = static_cast<int32_t>( maze.size() );
 		int32_t width = static_cast<int32_t>( maze[0].size() );

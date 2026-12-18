@@ -6,6 +6,7 @@
 //\==============================================================================
 
 #include "aoc/day.h"
+#include "aoc/math.h"
 #include "aoc/util.h"
 
 #include <charconv>
@@ -17,35 +18,14 @@
 
 namespace
 {
-	struct V2
-	{
-		int64_t x;
-		int64_t y;
-		bool operator ==( const V2& r ) const
-		{
-			return ( x == r.x && y == r.y );
-		}
-
-		V2& operator +=( const V2& r )
-		{
-			x += r.x; y += r.y;
-			return *this;
-		}
-
-		V2 operator *( const int64_t s ) const
-		{
-			return { x * s, y * s };
-		}
-	};
-
 	struct Instruction
 	{
-		V2 direction;
+		math::V2<int64_t> direction;
 		int64_t distance;
 		std::string color;
 	};
 
-	V2 get_direction( const char c )
+	math::V2<int64_t> get_direction( const char c )
 	{
 		switch ( c )
 		{
@@ -62,7 +42,7 @@ namespace
 		for ( const std::string_view line : aoc::lines( text ) )
 		{
 			//read first character convert to direction
-			const V2 direction = get_direction( line[0] );
+			const math::V2<int64_t> direction = get_direction( line[0] );
 			const std::size_t brace_pos = line.find_first_of( '(' );
 			const auto distance = aoc::to_number<int64_t>( line.substr( 2, brace_pos - 2 ) );
 			std::string color( line.substr( brace_pos + 2, 6 ) );
@@ -71,7 +51,7 @@ namespace
 		return instructions;
 	}
 
-	uint64_t shoelace( const std::vector<V2>& vertices )
+	uint64_t shoelace( const std::vector<math::V2<int64_t>>& vertices )
 	{
 		int64_t left = {}; int64_t right = {};
 		for ( size_t i = 0; i < vertices.size() - 1; ++i )
@@ -85,8 +65,8 @@ namespace
 	uint64_t part_1( const std::vector<Instruction>& instructions )
 	{
 		//work out the volume of a shape from it's vertices
-		V2 pos = { 0,0 };
-		std::vector<V2> vertices = { 1, pos };
+		math::V2<int64_t> pos = { 0,0 };
+		std::vector<math::V2<int64_t>> vertices = { 1, pos };
 		for ( const auto& [direction, distance, color] : instructions )
 		{
 			pos += ( direction * distance );
@@ -114,12 +94,12 @@ namespace
 		{
 			int64_t decoded_distance = {};
 			std::from_chars( color.data(), color.data() + color.length() - 1, decoded_distance, 16 );
-			const V2 decoded_dir = get_direction( color[color.length() - 1] );
+			const math::V2<int64_t> decoded_dir = get_direction( color[color.length() - 1] );
 			decoded_instructions.push_back( { decoded_dir, decoded_distance, color } );
 		}
 		//work out the volume of a shape from it's vertices
-		V2 pos = { 0,0 };
-		std::vector<V2> vertices = { 1, pos };
+		math::V2<int64_t> pos = { 0,0 };
+		std::vector<math::V2<int64_t>> vertices = { 1, pos };
 		for ( const auto& [direction, distance, color] : decoded_instructions )
 		{
 			pos += ( direction * distance );

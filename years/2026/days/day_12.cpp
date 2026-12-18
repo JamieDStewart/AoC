@@ -5,6 +5,7 @@
 //\==============================================================================
 
 #include "aoc/day.h"
+#include "aoc/math.h"
 #include "aoc/util.h"
 
 #include <algorithm>
@@ -36,14 +37,8 @@ namespace
 
 	constexpr uint8_t opposite_side( uint8_t side ) { return static_cast<uint8_t>( ( side + 2 ) % side_count ); }
 
-	struct V2
-	{
-		int32_t x;
-		int32_t y;
-	};
-
 	// One step towards each side, indexed N, E, S, W
-	constexpr std::array<V2, side_count> side_steps{ { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } };
+	constexpr std::array<math::V2<int32_t>, side_count> side_steps{ { { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } } };
 
 	struct Room
 	{
@@ -64,28 +59,28 @@ namespace
 		const int32_t height = static_cast<int32_t>( map.size() );
 		const int32_t width = static_cast<int32_t>( map[0].size() );
 		//All rooms have openings in their edges at the middle point
-		const std::array<V2, side_count> openings{ { { width / 2, 0 }, { width - 1, height / 2 }, { width / 2, height - 1 }, { 0, height / 2 } } };
+		const std::array<math::V2<int32_t>, side_count> openings{ { { width / 2, 0 }, { width - 1, height / 2 }, { width / 2, height - 1 }, { 0, height / 2 } } };
 
-		auto is_open = [&]( V2 p ) { return p.x >= 0 && p.x < width && p.y >= 0 && p.y < height && map[p.y][p.x] != '#'; };
+		auto is_open = [&]( math::V2<int32_t> p ) { return p.x >= 0 && p.x < width && p.y >= 0 && p.y < height && map[p.y][p.x] != '#'; };
 
 		for( uint8_t entry = 0; entry < side_count; ++entry )
 		{
-			const V2 start = openings[entry];
+			const math::V2<int32_t> start = openings[entry];
 			if( !is_open( start ) ) { continue; }
 
 			std::vector<int32_t> distance( static_cast<size_t>( width * height ), -1 );
-			std::queue<V2> open_queue;
+			std::queue<math::V2<int32_t>> open_queue;
 			distance[start.y * width + start.x] = 0;
 			open_queue.push( start );
 
 			while( !open_queue.empty() )
 			{
-				const V2 current = open_queue.front();
+				const math::V2<int32_t> current = open_queue.front();
 				open_queue.pop();
 				const int32_t cost = distance[current.y * width + current.x];
-				for( const V2& dir : side_steps )
+				for( const math::V2<int32_t>& dir : side_steps )
 				{
-					const V2 next{ current.x + dir.x, current.y + dir.y };
+					const math::V2<int32_t> next{ current.x + dir.x, current.y + dir.y };
 					if( !is_open( next ) || distance[next.y * width + next.x] >= 0 ) { continue; }
 					distance[next.y * width + next.x] = cost + 1;
 					open_queue.push( next );
@@ -95,7 +90,7 @@ namespace
 			for( uint8_t exit = 0; exit < side_count; ++exit )
 			{
 				if( exit == entry ) { continue; }
-				const V2 end = openings[exit];
+				const math::V2<int32_t> end = openings[exit];
 				const int32_t cost = distance[end.y * width + end.x];
 				if( cost < 0 ) { continue; }
 				room.exits[entry] |= side_bit( exit );
@@ -173,7 +168,7 @@ namespace
 	struct Step_State
 	{
 		uint64_t cost;
-		V2 room;
+		math::V2<int32_t> room;
 		uint8_t entry;
 
 		bool operator>( const Step_State& r ) const { return cost > r.cost; }
@@ -194,7 +189,7 @@ namespace
 	using Level = std::map<char, Block>;
 	// From the input -- each recursive maze enters and exits from the middle of one of it's side 
 	// so while there may be multiple entry points only one is ever used.
-	std::array<V2, side_count> side_middles( int32_t size )
+	std::array<math::V2<int32_t>, side_count> side_middles( int32_t size )
 	{
 		const int32_t mid = size / 2;
 		return { { { mid, 0 }, { size - 1, mid }, { mid, size - 1 }, { 0, mid } } };
@@ -202,9 +197,9 @@ namespace
 
 	// Dijkstra over (block, entry side) across a the grid of blocks, from one block entered through one side.
 	// Returns the cost of leaving the grid through the middle of each side, including the step out, or UINT64_MAX if it fails to exit	
-	std::array<uint64_t, side_count> cross( const std::vector<const Block*>& grid, int32_t size, V2 start, uint8_t start_entry )
+	std::array<uint64_t, side_count> cross( const std::vector<const Block*>& grid, int32_t size, math::V2<int32_t> start, uint8_t start_entry )
 	{
-		const std::array<V2, side_count> middles = side_middles( size );
+		const std::array<math::V2<int32_t>, side_count> middles = side_middles( size );
 		std::array<uint64_t, side_count> leave;
 		leave.fill( UINT64_MAX );
 
@@ -225,7 +220,7 @@ namespace
 				if( !( block.exits[current.entry] & side_bit( exit ) ) ) { continue; }
 				const uint64_t cost = current.cost + block.cost_to_next_entry[current.entry][exit];
 
-				const V2 next{ current.room.x + side_steps[exit].x, current.room.y + side_steps[exit].y };
+				const math::V2<int32_t> next{ current.room.x + side_steps[exit].x, current.room.y + side_steps[exit].y };
 				if( next.x < 0 || next.x >= size || next.y < 0 || next.y >= size )
 				{
 					if( current.room.x == middles[exit].x && current.room.y == middles[exit].y )
@@ -279,7 +274,7 @@ namespace
 					}
 				}
 
-				const std::array<V2, side_count> middles = side_middles( size );
+				const std::array<math::V2<int32_t>, side_count> middles = side_middles( size );
 				Block& block = next_level[name];
 				for( uint8_t entry = 0; entry < side_count; ++entry )
 				{

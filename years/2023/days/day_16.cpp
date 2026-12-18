@@ -6,6 +6,7 @@
 //\==============================================================================
 
 #include "aoc/day.h"
+#include "aoc/math.h"
 #include "aoc/util.h"
 
 #include <cstdint>
@@ -16,6 +17,8 @@
 
 namespace
 {
+	using V2 = math::V2<int32_t>;
+	
 	std::vector<std::string> parse( std::string_view text )
 	{
 		std::vector<std::string> map;
@@ -26,27 +29,7 @@ namespace
 		return map;
 	}
 
-	struct V2
-	{
-		int32_t x;
-		int32_t y;
-
-		bool operator ==( const V2& r ) const
-		{
-			return ( x == r.x && y == r.y );
-		}
-
-		V2& operator +=( const V2& r )
-		{
-			x += r.x; y += r.y;
-			return *this;
-		}
-
-		V2 operator +( const V2& r ) const
-		{
-			return { x + r.x, y + r.y };
-		}
-	};
+	
 	//define cardinal directions
 	constexpr V2 NORTH = { 0, -1 };
 	constexpr V2 SOUTH = { 0, 1 };

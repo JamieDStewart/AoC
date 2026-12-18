@@ -6,6 +6,7 @@
 //\==============================================================================
 
 #include "aoc/day.h"
+#include "aoc/math.h"
 #include "aoc/util.h"
 
 #include <cstdint>
@@ -33,32 +34,11 @@ namespace
 		return map;
 	}
 
-	struct V2
-	{
-		int32_t x;
-		int32_t y;
-
-		bool operator ==( const V2& r ) const
-		{
-			return ( x == r.x && y == r.y );
-		}
-
-		V2& operator +=( const V2& r )
-		{
-			x += r.x; y += r.y;
-			return *this;
-		}
-
-		V2 operator +( const V2& r ) const
-		{
-			return { x + r.x, y + r.y };
-		}
-	};
 
 	struct State
 	{
-		V2 pos;
-		V2 dir;
+		math::V2<int32_t> pos;
+		math::V2<int32_t> dir;
 		uint32_t distance;
 
 		bool operator ==( const State& r ) const
@@ -95,11 +75,11 @@ namespace
 		auto [cost, state] = state_cost;
 		std::vector<std::pair<uint64_t, State>> neighbors = {};
 		//left, right, forward
-		V2 directions[3] = { state.dir, {state.dir.y, -state.dir.x}, {-state.dir.y, state.dir.x} };
+		math::V2<int32_t> directions[3] = { state.dir, {state.dir.y, -state.dir.x}, {-state.dir.y, state.dir.x} };
 		for ( const auto& dir : directions )
 		{
 
-			V2 next_pos = state.pos + dir;
+			math::V2<int32_t> next_pos = state.pos + dir;
 			//check this is still inside the map bounds
 			if ( next_pos.x < 0 || next_pos.x >= static_cast<int32_t>( map_width ) || next_pos.y < 0 || next_pos.y >= static_cast<int32_t>( map_height ) ) { continue; }//out of map range
 			//get the cost of this neighbour
@@ -125,7 +105,7 @@ namespace
 		return neighbors;
 	}
 
-	uint64_t calculate_cost_to_move_to_location( const Map& map, const V2& start, const V2& end, const uint32_t min_dist, const uint32_t max_dist )
+	uint64_t calculate_cost_to_move_to_location( const Map& map, const math::V2<int32_t>& start, const math::V2<int32_t>& end, const uint32_t min_dist, const uint32_t max_dist )
 	{
 		( void )start;
 		//custom less than operator for priority queue

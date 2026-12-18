@@ -6,6 +6,7 @@
 //\==============================================================================
 
 #include "aoc/day.h"
+#include "aoc/math.h"
 #include "aoc/util.h"
 
 #include <cstdint>
@@ -19,32 +20,10 @@ namespace
 	constexpr uint64_t PART_1_STEPS = 64;
 	constexpr uint64_t PART_2_STEPS = 26501365;
 
-	struct V2
-	{
-		int64_t x;
-		int64_t y;
-
-		bool operator ==( const V2& r ) const
-		{
-			return ( x == r.x && y == r.y );
-		}
-
-		V2& operator +=( const V2& r )
-		{
-			x += r.x; y += r.y;
-			return *this;
-		}
-
-		V2 operator +( const V2& r ) const
-		{
-			return { x + r.x, y + r.y };
-		}
-	};
-
 	struct Map
 	{
 		std::vector<std::string> map;
-		V2 pos;
+		math::V2<int64_t> pos;
 	};
 
 	Map parse( std::string_view text )
@@ -65,14 +44,14 @@ namespace
 		return garden_map;
 	}
 
-	std::vector<V2> get_valid_neighbours( const V2& p, const Map& map )
+	std::vector<math::V2<int64_t>> get_valid_neighbours( const math::V2<int64_t>& p, const Map& map )
 	{
-		std::vector<V2> neighbours = {};
+		std::vector<math::V2<int64_t>> neighbours = {};
 		//cardinal directions
-		constexpr V2 cardinals[4] = { {0,1}, {0,-1}, {1, 0}, {-1,0} };
+		constexpr math::V2<int64_t> cardinals[4] = { {0,1}, {0,-1}, {1, 0}, {-1,0} };
 		for ( const auto dir : cardinals )
 		{
-			const V2 n_p = p + dir;
+			const math::V2<int64_t> n_p = p + dir;
 			if ( n_p.x >= 0 && n_p.x < static_cast<int64_t>( map.map[0].length() ) &&
 				n_p.y >= 0 && n_p.y < static_cast<int64_t>( map.map.size() ) )
 			{
@@ -96,7 +75,7 @@ namespace
 		//custom set comparitor
 		struct custom_com
 		{
-			bool operator()( const V2& lhs, const V2& rhs ) const
+			bool operator()( const math::V2<int64_t>& lhs, const math::V2<int64_t>& rhs ) const
 			{
 				if ( lhs == rhs ) { return false; }
 				if ( lhs.x < rhs.x ) { return true; }
@@ -105,8 +84,8 @@ namespace
 			}
 		};
 
-		std::map<V2, bool, custom_com> even_steps = { {garden_map.pos, false } };
-		std::map<V2, bool, custom_com> odd_steps = {};
+		std::map<math::V2<int64_t>, bool, custom_com> even_steps = { {garden_map.pos, false } };
+		std::map<math::V2<int64_t>, bool, custom_com> odd_steps = {};
 
 
 		for ( uint64_t i = 1; i <= steps; ++i )
@@ -119,7 +98,7 @@ namespace
 				auto& p = ( *r_iter );
 				if ( !p.second )
 				{
-					const std::vector<V2> neighbours = get_valid_neighbours( p.first, garden_map );
+					const std::vector<math::V2<int64_t>> neighbours = get_valid_neighbours( p.first, garden_map );
 					for ( auto& n : neighbours )
 					{
 						active_step->insert( std::make_pair( n, false ) );
@@ -135,18 +114,18 @@ namespace
 		return available_plots->size();
 	}
 
-	std::vector<V2> get_neighbours( const V2& p, const Map& map )
+	std::vector<math::V2<int64_t>> get_neighbours( const math::V2<int64_t>& p, const Map& map )
 	{
 		const auto width = static_cast<int64_t>( map.map[0].length() );
 		const auto height = static_cast<int64_t>( map.map.size() );
 
-		std::vector<V2> neighbours = {};
+		std::vector<math::V2<int64_t>> neighbours = {};
 		//cardinal directions
-		constexpr V2 cardinals[4] = { {0,1}, {0,-1}, {1, 0}, {-1,0} };
+		constexpr math::V2<int64_t> cardinals[4] = { {0,1}, {0,-1}, {1, 0}, {-1,0} };
 		for ( const auto dir : cardinals )
 		{
-			const V2 n_p = p + dir;
-			V2 constrained_look_up = n_p;
+			const math::V2<int64_t> n_p = p + dir;
+			math::V2<int64_t> constrained_look_up = n_p;
 			if ( constrained_look_up.x < 0 ) { constrained_look_up.x = ( width + ( constrained_look_up.x % width ) ) % width; }
 			if ( constrained_look_up.x >= width ) { constrained_look_up.x = constrained_look_up.x % width; }
 			if ( constrained_look_up.y < 0 ) { constrained_look_up.y = ( height + ( constrained_look_up.y % height ) ) % height; }
@@ -170,7 +149,7 @@ namespace
 		//custom set comparitor
 		struct custom_com
 		{
-			bool operator()( const V2& lhs, const V2& rhs ) const
+			bool operator()( const math::V2<int64_t>& lhs, const math::V2<int64_t>& rhs ) const
 			{
 				if ( lhs == rhs ) { return false; }
 				if ( lhs.x < rhs.x ) { return true; }
@@ -179,8 +158,8 @@ namespace
 			}
 		};
 
-		std::map<V2, bool, custom_com> even_steps = { {garden_map.pos, false} };
-		std::map<V2, bool, custom_com> odd_steps = {};
+		std::map<math::V2<int64_t>, bool, custom_com> even_steps = { {garden_map.pos, false} };
+		std::map<math::V2<int64_t>, bool, custom_com> odd_steps = {};
 
 
 		for ( uint64_t i = 1; i <= steps; ++i )
@@ -193,7 +172,7 @@ namespace
 				auto& p = ( *r_iter );
 				if ( !p.second )
 				{
-					const std::vector<V2> neighbours = get_neighbours( p.first, garden_map );
+					const std::vector<math::V2<int64_t>> neighbours = get_neighbours( p.first, garden_map );
 					for ( auto& n : neighbours )
 					{
 						active_step->insert( std::make_pair( n, false ) );
